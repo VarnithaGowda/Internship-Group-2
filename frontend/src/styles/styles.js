@@ -68,21 +68,22 @@ const styles = {
 
 grid: {
   display: "grid",
-  gridTemplateColumns: "repeat(2, minimax(0, 1fr))", // force 2 per row
-  gap: "16px",
+  gridTemplateColumns: "repeat(2, 1fr)", 
+  gap: "20px",
 },
 
 card: {
   background: "#1e1e1e",
-  padding: "14px",
-  borderRadius: "12px",
+  padding: "16px",
+  borderRadius: "14px",
   border: "1px solid #2c2c2c",
-  //maxWidth: "100%",        // ⬅ prevents stretching
+  width: "auto",         
+  maxWidth: "100%",      
 },
 
 
  editBtn: {
-  background: "#2e7d32",   // professional muted green
+  background: "#2e7d32",   
   color: "white",
   border: "none",
   padding: "6px 12px",

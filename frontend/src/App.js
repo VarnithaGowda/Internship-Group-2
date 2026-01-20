@@ -1,4 +1,8 @@
 import React, { useEffect, useState } from "react";
+import Sidebar from "./components/Sidebar";
+import ContactForm from "./components/ContactForm";
+import ContactList from "./components/ContactList";
+import styles from "./styles/styles";
 
 function App() {
   const [contacts, setContacts] = useState([]);
@@ -9,7 +13,6 @@ function App() {
   const [email, setEmail] = useState("");
   const [editId, setEditId] = useState(null);
 
-  // Filters
   const [searchName, setSearchName] = useState("");
   const [emailFilter, setEmailFilter] = useState("all");
   const [phoneFilter, setPhoneFilter] = useState("all");
@@ -26,32 +29,28 @@ function App() {
     setDisplayContacts(data);
   };
 
-  const applyFilters = () => {
+  useEffect(() => {
     let filtered = [...contacts];
 
     if (searchName) {
-      filtered = filtered.filter((c) =>
+      filtered = filtered.filter(c =>
         c.name.toLowerCase().includes(searchName.toLowerCase())
       );
     }
 
     if (emailFilter !== "all") {
-      filtered = filtered.filter((c) =>
+      filtered = filtered.filter(c =>
         c.email.toLowerCase().endsWith(emailFilter)
       );
     }
 
     if (phoneFilter !== "all") {
-      filtered = filtered.filter((c) =>
+      filtered = filtered.filter(c =>
         c.phone.startsWith(phoneFilter)
       );
     }
 
     setDisplayContacts(filtered);
-  };
-
-  useEffect(() => {
-    applyFilters();
   }, [searchName, emailFilter, phoneFilter, contacts]);
 
   const saveContact = async () => {
@@ -59,6 +58,57 @@ function App() {
       alert("Fill all fields");
       return;
     }
+
+    for (let c of contacts) {
+  if (c._id === editId) continue;
+
+  const sameName = c.name.toLowerCase() === name.toLowerCase();
+  const samePhone = c.phone === phone;
+  const sameEmail = c.email.toLowerCase() === email.toLowerCase();
+
+  // Exact duplicate → still block
+  if (sameName && samePhone && sameEmail) {
+    alert("Contact already exists");
+    return;
+  }
+
+  // Phone duplicate
+  if (samePhone && !sameEmail) {
+    const confirmProceed = window.confirm(
+      "This phone number already exists with a different email. Do you want to continue?"
+    );
+    if (!confirmProceed) return;
+    break;
+  }
+
+  // Email duplicate
+  if (sameEmail && !samePhone) {
+    const confirmProceed = window.confirm(
+      "This email already exists with a different phone number. Do you want to continue?"
+    );
+    if (!confirmProceed) return;
+    break;
+  }
+
+  // Phone + Email same, name different
+  if (samePhone && sameEmail && !sameName) {
+    const confirmProceed = window.confirm(
+      "Phone and Email already exist with a different name. Do you want to continue?"
+    );
+    if (!confirmProceed) return;
+    break;
+  }
+
+  // Name duplicate only
+  if (sameName && (!samePhone || !sameEmail)) {
+    const confirmProceed = window.confirm(
+      "This name already exists with different contact details. Do you want to continue?"
+    );
+    if (!confirmProceed) return;
+    break;
+  }
+}
+
 
     const contact = { name, phone, email };
 
@@ -68,7 +118,6 @@ function App() {
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify(contact),
       });
-      setEditId(null);
     } else {
       await fetch("http://localhost:5000/api/contacts", {
         method: "POST",
@@ -81,14 +130,14 @@ function App() {
     fetchContacts();
   };
 
-  const editContact = (c) => {
+  const editContact = c => {
     setEditId(c._id);
     setName(c.name);
     setPhone(c.phone);
     setEmail(c.email);
   };
 
-  const deleteContact = async (id) => {
+  const deleteContact = async id => {
     await fetch(`http://localhost:5000/api/contacts/${id}`, {
       method: "DELETE",
     });
@@ -106,7 +155,6 @@ function App() {
     setSearchName("");
     setEmailFilter("all");
     setPhoneFilter("all");
-    setDisplayContacts(contacts);
   };
 
   const sortContacts = () => {
@@ -121,189 +169,46 @@ function App() {
 
   return (
     <div style={styles.page}>
-      {/* SIDE FILTER PANEL */}
-      <div style={styles.sidebar}>
-        <h3>🔎 Filters</h3>
+      <Sidebar
+        searchName={searchName}
+        setSearchName={setSearchName}
+        emailFilter={emailFilter}
+        setEmailFilter={setEmailFilter}
+        phoneFilter={phoneFilter}
+        setPhoneFilter={setPhoneFilter}
+        clearFilters={clearFilters}
+        styles={styles}
+      />
 
-        <input
-          style={styles.input}
-          placeholder="Search by name"
-          value={searchName}
-          onChange={(e) => setSearchName(e.target.value)}
-        />
-
-        <select
-          style={styles.input}
-          value={emailFilter}
-          onChange={(e) => setEmailFilter(e.target.value)}
-        >
-          <option value="all">All Emails</option>
-          <option value="@gmail.com">Gmail</option>
-          <option value="@yahoo.com">Yahoo</option>
-          <option value="@outlook.com">Outlook</option>
-        </select>
-
-        <select
-          style={styles.input}
-          value={phoneFilter}
-          onChange={(e) => setPhoneFilter(e.target.value)}
-        >
-          <option value="all">All Numbers</option>
-          <option value="9">Starts with 9</option>
-          <option value="8">Starts with 8</option>
-          <option value="7">Starts with 7</option>
-        </select>
-
-        <button style={styles.clearBtn} onClick={clearFilters}>
-          Clear Filters
-        </button>
-      </div>
-
-      {/* MAIN CONTENT */}
       <div style={styles.main}>
-        <h1>📒 Contact Book</h1>
-
+        <h1>Contact Book</h1>
         <p>Total Contacts: {displayContacts.length}</p>
 
-        {/* FORM */}
-        <div style={styles.form}>
-          <h3>{editId ? "Edit Contact" : "Add Contact"}</h3>
-
-          <input
-            style={styles.input}
-            placeholder="Name"
-            value={name}
-            onChange={(e) => setName(e.target.value)}
-          />
-
-          <input
-            style={styles.input}
-            placeholder="Phone"
-            value={phone}
-            onChange={(e) => setPhone(e.target.value)}
-          />
-
-          <input
-            style={styles.input}
-            placeholder="Email"
-            value={email}
-            onChange={(e) => setEmail(e.target.value)}
-          />
-
-          <button style={styles.addBtn} onClick={saveContact}>
-            {editId ? "Update" : "Add"}
-          </button>
-        </div>
+        <ContactForm
+          name={name}
+          phone={phone}
+          email={email}
+          setName={setName}
+          setPhone={setPhone}
+          setEmail={setEmail}
+          editId={editId}
+          saveContact={saveContact}
+          styles={styles}
+        />
 
         <button style={styles.sortBtn} onClick={sortContacts}>
           Sort {sortAsc ? "A–Z" : "Z–A"}
         </button>
 
-        {/* CONTACT LIST */}
-        <div style={styles.grid}>
-          {displayContacts.map((c) => (
-            <div key={c._id} style={styles.card}>
-              <h3>{c.name}</h3>
-              <p>📞 {c.phone}</p>
-              <p>📧 {c.email}</p>
-
-              <button style={styles.editBtn} onClick={() => editContact(c)}>
-                Edit
-              </button>
-              <button
-                style={styles.deleteBtn}
-                onClick={() => deleteContact(c._id)}
-              >
-                Delete
-              </button>
-            </div>
-          ))}
-        </div>
+        <ContactList
+          contacts={displayContacts}
+          editContact={editContact}
+          deleteContact={deleteContact}
+          styles={styles}
+        />
       </div>
     </div>
   );
 }
 
-/* 🎨 STYLES */
-const styles = {
-  page: {
-    display: "flex",
-    minHeight: "100vh",
-    background: "linear-gradient(to right, #c6ffdd, #fbd786)",
-    fontFamily: "Segoe UI",
-  },
-  sidebar: {
-    width: "220px",
-    background: "#ffffff",
-    padding: "15px",
-    boxShadow: "2px 0 8px rgba(0,0,0,0.1)",
-  },
-  main: {
-    flex: 1,
-    padding: "20px",
-  },
-  form: {
-    background: "white",
-    padding: "15px",
-    maxWidth: "500px",
-    borderRadius: "8px",
-    marginBottom: "20px",
-  },
-  input: {
-    width: "100%",
-    padding: "8px",
-    marginBottom: "10px",
-    boxSizing: "border-box",
-  },
-  addBtn: {
-    background: "#4caf50",
-    color: "white",
-    padding: "10px",
-    border: "none",
-    cursor: "pointer",
-  },
-  sortBtn: {
-    background: "#673ab7",
-    color: "white",
-    padding: "10px",
-    border: "none",
-    marginBottom: "20px",
-    cursor: "pointer",
-  },
-  clearBtn: {
-    background: "#9e9e9e",
-    color: "white",
-    padding: "8px",
-    border: "none",
-    cursor: "pointer",
-  },
-  grid: {
-    display: "grid",
-    gridTemplateColumns: "repeat(auto-fit, minmax(220px, 1fr))",
-    gap: "15px",
-  },
-  card: {
-    background: "white",
-    padding: "15px",
-    borderRadius: "8px",
-  },
-  editBtn: {
-    background: "#ff9800",
-    color: "white",
-    border: "none",
-    padding: "6px",
-    marginRight: "8px",
-    cursor: "pointer",
-  },
-  deleteBtn: {
-    background: "#f44336",
-    color: "white",
-    border: "none",
-    padding: "6px",
-    cursor: "pointer",
-  },
-};
-
 export default App;
-
-
